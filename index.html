@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>კვლევა: თანადამფუძნებლისა და გუნდის პოვნა</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f2ee; --card:#ffffff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e0da;
+    --accent:#2f5d50; --accent-soft:#e6efeb; --error:#b3261e; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Georgian",system-ui,sans-serif;line-height:1.55}
+  .wrap{max-width:720px;margin:0 auto;padding:32px 16px 80px}
+  header h1{font-size:1.55rem;line-height:1.3;margin:0 0 6px}
+  header p{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:24px}
+  .progress > div{height:100%;width:0;background:var(--accent);transition:width .3s}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:16px}
+  .block-title{font-size:1.2rem;margin:0 0 4px}
+  .q{padding:18px 0;border-top:1px solid var(--line)}
+  .q:first-of-type{border-top:none;padding-top:4px}
+  .q-title{font-weight:600;margin:0 0 4px}
+  .q-hint{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+  .statement{background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-style:italic}
+  label.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer}
+  label.opt:hover{background:#f7f6f3}
+  label.opt input{margin-top:5px;accent-color:var(--accent);flex:none}
+  .other-input{margin:4px 0 4px 34px;width:calc(100% - 34px)}
+  input[type=text],input[type=email],textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  textarea{min-height:96px;resize:vertical}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-weight:600;margin-bottom:6px}
+  .scale{display:flex;gap:8px;flex-wrap:wrap}
+  .scale label{flex:1 1 48px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px 0;cursor:pointer;min-width:48px}
+  .scale input{position:absolute;opacity:0;pointer-events:none}
+  .scale label:has(input:checked){background:var(--accent);color:#fff;border-color:var(--accent)}
+  .scale-legend{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;margin-top:6px;gap:12px}
+  .grid{width:100%;border-collapse:collapse;font-size:.92rem}
+  .grid th,.grid td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center}
+  .grid th:first-child,.grid td:first-child{text-align:left;padding-right:10px}
+  .grid input{accent-color:var(--accent);width:18px;height:18px}
+  .grid-wrap{overflow-x:auto}
+  .consent{background:var(--accent-soft);border-radius:10px;padding:14px;font-size:.92rem}
+  .err{color:var(--error);font-size:.85rem;margin-top:6px;display:none}
+  .q.invalid .err,.field.invalid .err{display:block}
+  .q.invalid .q-title{color:var(--error)}
+  .nav{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
+  button{font:inherit;font-weight:600;border-radius:10px;padding:12px 22px;cursor:pointer;border:1px solid var(--accent)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:disabled{opacity:.6;cursor:wait}
+  .btn-ghost{background:transparent;color:var(--accent)}
+  .hidden{display:none !important}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .final{text-align:center;padding:40px 24px}
+  .final h2{margin-top:0}
+  .form-error{color:var(--error);margin-top:10px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>კვლევა: თანადამფუძნებლისა და გუნდის პოვნა</h1>
+  </header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+
+  <form id="survey" novalidate>
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div id="steps"></div>
+    <div class="nav">
+      <button type="button" class="btn-ghost" id="back">უკან</button>
+      <button type="button" class="btn-primary" id="next">შემდეგი</button>
+    </div>
+    <p class="form-error" id="formError"></p>
+  </form>
+
+  <div class="card final hidden" id="done">
+    <h2 id="doneTitle">გმადლობთ!</h2>
+    <p id="doneText">თქვენი პასუხები მიღებულია.</p>
+  </div>
+</div>
+
+<script>
+const OTHER = 'სხვა (მიუთითეთ)';
+const NONE_A1 = 'არცერთი';
+const NOT_SEARCHING = 'არ ვეძებ';
+
+const E3_ROWS = [
+  'პროფესიული უნარები',
+  'სტარტაპში მუშაობის გამოცდილება',
+  'ღირებულებებისა და ხედვის თანხვედრა',
+  'ჩართულობა და დროის დათმობა',
+  'სანდოობა და პასუხისმგებლობა',
+  'კომუნიკაციის სტილი',
+  'შემოსავლის გარეშე მუშაობის მზადობა (წილის სანაცვლოდ)',
+  'ადრე ერთად მუშაობის გამოცდილება',
+  'სხვისი რეკომენდაცია'
+];
+
+const A1_OPTS = [
+  'მაქვს სტარტაპი / სტარტაპის იდეა და ვეძებ თანადამფუძნებელს ან გუნდის წევრებს',
+  'მაქვს სტარტაპი და გუნდი, ამჟამად ახალ წევრებს არ ვეძებ',
+  'მინდა სხვის სტარტაპში ჩართვა (თანადამფუძნებლად ან გუნდის წევრად)',
+  NONE_A1
+];
+const ROUTE = {[A1_OPTS[0]]:'B',[A1_OPTS[1]]:'E',[A1_OPTS[2]]:'C'};
+
+const val = id => state[id];
+const b2Searching = () => Array.isArray(val('B2')) && val('B2').some(v => v !== NOT_SEARCHING);
+
+// type: single | multi | text | scale | grid
+const BLOCKS = {
+  A: {title:'ბლოკი A: საერთო კითხვები', qs:[
+    {id:'A1', type:'single', required:true, hint:'ერთი პასუხი, სავალდებულო', text:'რომელი აღწერს თქვენ ყველაზე ზუსტად ახლა?', options:A1_OPTS},
+    {id:'A2', type:'multi', max:2, hint:'რამდენიმე პასუხი, მაქს. 2', text:'რა სფეროში გაქვთ ძირითადი უნარები?', options:['პროგრამირება','დიზაინი','მარკეტინგი','გაყიდვები','ფინანსები','მართვა','მონაცემები / AI',OTHER]},
+    {id:'A3', type:'single', hint:'ერთი პასუხი', text:'რამდენწლიანი სამუშაო გამოცდილება გაქვთ?', options:['არ მაქვს / სტუდენტი ვარ','1 წელზე ნაკლები','1–3 წელი','3–5 წელი','5 წელზე მეტი']},
+    {id:'A4', type:'multi', hint:'რამდენიმე პასუხი', text:'რა გამოცდილება გაქვთ სტარტაპებთან?', options:['დავაფუძნე სტარტაპი','ვმუშაობდი სტარტაპის გუნდში','ვმონაწილეობდი სტარტაპ-პროგრამაში / აქსელერატორში','ვმონაწილეობდი ჰაკათონში','გამოცდილება არ მაქვს',OTHER]},
+    {id:'A5', type:'single', hint:'ერთი პასუხი', text:'რამდენჯერ დაგიწყიათ ბოლო 2 წლის განმავლობაში ერთობლივი პროექტი ისეთ ადამიანთან, ვისთანაც მანამდე არასდროს გიმუშავიათ?', options:['არასდროს','1-ჯერ','2–3-ჯერ','4-ჯერ ან მეტჯერ']},
+    {id:'A6', type:'single', hint:'ერთი პასუხი', text:'როგორ დამთავრდა ბოლო ასეთი თანამშრომლობა?', options:['წარმატებით, დღემდე ვთანამშრომლობთ','პროექტი დასრულდა, მაგრამ აღარ ვთანამშრომლობთ','დავშორდით დასრულებამდე, შეუთავსებლობის გამო','პროექტი შეწყდა სხვა მიზეზით'], showIf:()=>val('A5') && val('A5') !== 'არასდროს'},
+    {id:'A7', type:'multi', max:3, optional:true, hint:'რამდენიმე პასუხი, მაქს. 3, არასავალდებულო', text:'თუ თანამშრომლობა ცუდად დამთავრდა, რა იყო მთავარი მიზეზი?', options:['უთანხმობა მიზნებში ან ხედვაში','ვადების დარღვევა','უთანასწორო ჩართულობა','უნარები არ შეესაბამებოდა მოლოდინს','კომუნიკაციის პრობლემა','დავა წილზე ან ფულზე',OTHER]},
+    {id:'A8', type:'text', optional:true, hint:'ღია, არასავალდებულო', text:'აღწერეთ მოკლედ, რა მოხდა და რა დაგიჯდათ ეს (დრო, ფული, ურთიერთობა).'},
+    {id:'A9', type:'multi', hint:'რამდენიმე პასუხი', text:'როგორ აფასებთ ადამიანს, სანამ მასთან ერთად მუშაობას დაიწყებთ?', options:['საუბარი / შეხვედრა','პორტფოლიო ან წინა პროექტები','ნაცნობის რეკომენდაცია','LinkedIn / სოციალური ქსელები','მოკლე საცდელი დავალება','ინტუიცია',OTHER]},
+    {id:'A10', type:'scale', hint:'სკალა 1–5', text:'რამდენად ეთანხმებით ერთ დებულებას?', statement:'„ადამიანთან, ვისთანაც ჯერ არ მიმუშავია, რთულია წინასწარ გავიგო, შევძლებთ თუ არა ერთად მუშაობას.“', low:'1 = სრულიად არ ვეთანხმები', high:'5 = სრულიად ვეთანხმები'}
+  ]},
+  B: {title:'ბლოკი B: სოლო დამფუძნებლები', qs:[
+    {id:'B1', type:'single', hint:'ერთი პასუხი', text:'რომელ ეტაპზეა თქვენი სტარტაპი?', options:['იდეა','პროტოტიპი / MVP იქმნება','MVP მზადაა, პირველ მომხმარებლებს ვეძებ','უკვე გვყავს მომხმარებლები / შემოსავალი']},
+    {id:'B2', type:'multi', hint:'რამდენიმე პასუხი', text:'ვის ეძებთ ახლა?', options:['ტექნიკურ თანადამფუძნებელს (CTO)','ბიზნეს / მარკეტინგის თანადამფუძნებელს','დიზაინერს','დეველოპერს (გუნდის წევრად)','მარკეტოლოგს / გაყიდვების სპეციალისტს',NOT_SEARCHING,OTHER]},
+    {id:'B3', type:'multi', hint:'რამდენიმე პასუხი', text:'სად ეძებთ ახალ ადამიანებს?', options:['მეგობრები და ნაცნობები','LinkedIn','Facebook-ის ჯგუფები','ჰაკათონები და სტარტაპ-ღონისძიებები','აქსელერატორი / ინკუბატორი','სპეციალური პლატფორმა',OTHER], showIf:b2Searching},
+    {id:'B4', type:'single', hint:'ერთი პასუხი', text:'რამდენი ხანია, რაც ძებნა გრძელდება?', options:['1 თვეზე ნაკლები','1–3 თვე','3–6 თვე','6 თვეზე მეტი'], showIf:b2Searching},
+    {id:'B5', type:'single', hint:'ერთი პასუხი', text:'რამდენ კანდიდატს გაესაუბრეთ ამ პერიოდში?', options:['არცერთს','1–2','3–5','6 ან მეტს'], showIf:b2Searching},
+    {id:'B6', type:'multi', max:2, hint:'რამდენიმე პასუხი, მაქს. 2', text:'რა არის ყველაზე რთული გუნდის აწყობისას?', options:['საკმარისი კანდიდატის პოვნა','კანდიდატის უნარების შეფასება','შესატყვისობისა და სანდოობის შემოწმება','დაინტერესება შემოსავლის გარეშე','წილის განაწილებაზე შეთანხმება',OTHER]},
+    {id:'B7', type:'single', hint:'ერთი პასუხი', text:'რამდენ დროს დაუთმობდით საცდელ ერთობლივ პროექტს ახალ ადამიანთან, სანამ წილს შესთავაზებთ?', options:['საცდელი პროექტი არ მჭირდება','1 კვირამდე','2–4 კვირა','1–3 თვე','3 თვეზე მეტი']}
+  ]},
+  C: {title:'ბლოკი C: სტარტაპში შესვლის მსურველები', qs:[
+    {id:'C1', type:'single', hint:'ერთი პასუხი', text:'რომელ როლში გსურთ სტარტაპში ჩართვა?', options:['თანადამფუძნებლად','ადრეული გუნდის წევრად (სრულ განაკვეთზე)','ნახევარ განაკვეთზე / side project','ჯერ არ ვიცი']},
+    {id:'C2', type:'multi', max:2, hint:'რამდენიმე პასუხი, მაქს. 2', text:'რა გიბიძგებთ ყველაზე მეტად სტარტაპში ჩართვისკენ?', options:['გამოცდილება და სწრაფი ზრდა','წილი (equity) და მომავალი შემოსავალი','საკუთარი ბიზნესის დაწყების სურვილი','იდეა ან პრობლემა, რომელიც მაინტერესებს','პორტფოლიოს შევსება','მოქნილი გრაფიკი და თავისუფლება']},
+    {id:'C3', type:'single', hint:'ერთი პასუხი', text:'სცადეთ უკვე სტარტაპში ჩართვა?', options:['დიახ, და ჩავერთე','დიახ, მაგრამ არ გამოვიდა','არა, ჯერ არ მიცდია']},
+    {id:'C4', type:'multi', hint:'რამდენიმე პასუხი', text:'სად ეძებთ სტარტაპებს, რომლებსაც გუნდი სჭირდებათ?', options:['მეგობრები და ნაცნობები','LinkedIn','Facebook-ის ჯგუფები','ჰაკათონები და სტარტაპ-ღონისძიებები','სამუშაოს საძიებო საიტები','უნივერსიტეტი','აქტიურად არ ვეძებ',OTHER]},
+    {id:'C5', type:'multi', max:2, hint:'რამდენიმე პასუხი, მაქს. 2', text:'რა გიშლით ხელს, რომ სტარტაპში ჩაერთოთ?', options:['არ ვიცი, სად ვიპოვო სერიოზული სტარტაპები','არ ვენდობი უცნობ დამფუძნებლებს','ფინანსური რისკი / სტაბილური შემოსავლის საჭიროება','დროის ნაკლებობა','წილის და პირობების გაუგებრობა',OTHER]},
+    {id:'C6', type:'multi', max:2, hint:'რამდენიმე პასუხი, მაქს. 2', text:'რისი გეშინიათ ყველაზე მეტად, როცა უცნობ დამფუძნებელთან იწყებთ მუშაობას?', options:['უფასო შრომა შედეგის გარეშე','ჩემი იდეის ან შრომის მითვისება','არასანდო დამფუძნებელი','სტარტაპის სწრაფი დახურვა','დადებული შეთანხმების დარღვევა (წილი, შემოსავალი)',OTHER]},
+    {id:'C7', type:'text', hint:'ღია', text:'რა ინფორმაცია გჭირდებათ დამფუძნებლისა და სტარტაპის შესახებ, რომ შეუერთდეთ?'},
+    {id:'C8', type:'single', hint:'ერთი პასუხი', text:'დათანხმდებით თუ არა უფასო საცდელ პროექტს (1–2 კვირა) სტარტაპთან, სანამ მას საბოლოოდ შეუერთდებით?', options:['დიახ, უპირობოდ','დიახ, თუ პირობები წინასწარ იქნება შეთანხმებული','მხოლოდ ანაზღაურებით','არა']},
+    {id:'C9', type:'single', hint:'ერთი პასუხი', text:'კვირაში რამდენ საათს რეალურად დაუთმობდით სტარტაპს?', options:['5 საათზე ნაკლები','5–10 საათი','11–20 საათი','20 საათზე მეტი / სრული განაკვეთი']}
+  ]},
+  E: {title:'ბლოკი E: დამფუძნებლები, რომლებსაც უკვე ჩამოყალიბებული გუნდი ჰყავთ', qs:[
+    {id:'E1', type:'single', hint:'ერთი პასუხი', text:'რამდენი ადამიანია თქვენს გუნდში (თქვენ ჩათვლით)?', options:['2','3–5','6–10','10-ზე მეტი']},
+    {id:'E2', type:'multi', hint:'რამდენიმე პასუხი', text:'როგორ იპოვეთ გუნდის წევრები?', options:['მეგობრები / კურსელები','ყოფილი თანამშრომლები','ნაცნობის რეკომენდაცია','ჰაკათონი / აქსელერატორი / სტარტაპ-ღონისძიება','LinkedIn / სოციალური ქსელები','ვაკანსიის გამოცხადება',OTHER]},
+    {id:'E3', type:'grid', hint:'1 = სრულიად უმნიშვნელო, 5 = გადამწყვეტი', text:'ახალი წევრის არჩევისას რამდენად მნიშვნელოვანია თქვენთვის თითოეული ფაქტორი?', rows:E3_ROWS, cols:['1','2','3','4','5']},
+    {id:'E4', type:'multi', exact:3, hint:'ზუსტად 3 პასუხი', text:'ზემოთ ჩამოთვლილთაგან რომელი 3 ფაქტორია თქვენთვის ყველაზე მნიშვნელოვანი?', options:E3_ROWS},
+    {id:'E5', type:'multi', hint:'რამდენიმე პასუხი', text:'როგორ აფასებდით კანდიდატს გუნდში მიღებამდე?', options:['საუბარი / გასაუბრება','პორტფოლიო ან წინა პროექტები','სატესტო დავალება','საცდელი პერიოდი / საცდელი პროექტი','რეკომენდაციები','ადრე უკვე ვმუშაობდით ერთად',OTHER]},
+    {id:'E6', type:'single', hint:'ერთი პასუხი', text:'ბოლო 2 წლის განმავლობაში მომხდარა თუ არა, რომ გუნდის ახალი წევრი პირველივე 6 თვეში წავიდა ან მასთან დაშორება დაგჭირდათ?', options:['არა','დიახ, ერთხელ','დიახ, რამდენჯერმე']},
+    {id:'E7', type:'text', optional:true, hint:'ღია, არასავალდებულო', text:'რა შეიძლებოდა წინასწარ შეგემოწმებინათ, რომ ეს თავიდან აგეცილებინათ?', showIf:()=>val('E6') && val('E6') !== 'არა'},
+    {id:'E8', type:'single', hint:'ერთი პასუხი', text:'გეგმავთ თუ არა გუნდში ახალი წევრის დამატება უახლოეს 6 თვეში?', options:['დიახ','შესაძლოა','არა']}
+  ]},
+  D: {title:'ბლოკი D: დასასრული', qs:[
+    {id:'D1', type:'scale', hint:'სკალა 1–5', text:'რომ არსებობდეს პლატფორმა, სადაც თანადამფუძნებელი ან გუნდის წევრი გადაწყვეტილებამდე მოკლე საცდელი პროექტით შეგემოწმებინათ, რამდენად სავარაუდოა, რომ გამოიყენებდით?', low:'1 = სრულიად არასავარაუდოა', high:'5 = ძალიან სავარაუდოა'},
+    {id:'D2', type:'text', optional:true, hint:'ღია, არასავალდებულო', text:'რა ეჭვი ან შეშფოთება გექნებოდათ ასეთი პლატფორმის მიმართ?'},
+    {id:'D3', type:'single', hint:'ერთი პასუხი', text:'გადაიხდიდით თუ არა სერვისში, რომელიც საცდელი პროექტით დაგეხმარებოდათ თანადამფუძნებლის შემოწმებაში?', options:['დიახ','არა']}
+  ]}
+};
+// Column order in the sheet (fixed, so every response lines up).
+const ORDER = ['A','B','C','E','D'];
+
+const state = {};        // id -> value (string | string[] | {row:val})
+const otherText = {};    // id -> text typed for "სხვა"
+const contact = {name:'', surname:'', email:'', consent:false};
+let stepIndex = 0;
+
+function steps(){
+  const s = ['intro','A'];
+  if (val('A1') === NONE_A1) return s;
+  const branch = ROUTE[val('A1')];
+  if (branch) s.push(branch);
+  s.push('D');
+  return s;
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function visible(q){
+  if (q.id !== 'A1' && BLOCKS.A.qs.includes(q) && val('A1') === NONE_A1) return false;
+  return q.showIf ? !!q.showIf() : true;
+}
+
+function renderQuestion(q){
+  const name = q.id;
+  let body = '';
+  if (q.type === 'single' || q.type === 'multi'){
+    const t = q.type === 'single' ? 'radio' : 'checkbox';
+    body = q.options.map((o,i) => {
+      const checked = q.type==='single' ? val(name)===o : (val(name)||[]).includes(o);
+      const other = o === OTHER ? `<input type="text" class="other-input ${checked?'':'hidden'}" data-other="${name}" placeholder="მიუთითეთ" value="${esc(otherText[name]||'')}" maxlength="500">` : '';
+      return `<label class="opt"><input type="${t}" name="${name}" value="${esc(o)}" ${checked?'checked':''}><span>${esc(o)}</span></label>${other}`;
+    }).join('');
+  } else if (q.type === 'text'){
+    body = `<textarea name="${name}" maxlength="3000">${esc(val(name)||'')}</textarea>`;
+  } else if (q.type === 'scale'){
+    body = (q.statement?`<p class="statement">${esc(q.statement)}</p>`:'') +
+      `<div class="scale">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="${name}" value="${n}" ${String(val(name))===String(n)?'checked':''}>${n}</label>`).join('')}</div>` +
+      `<div class="scale-legend"><span>${esc(q.low)}</span><span>${esc(q.high)}</span></div>`;
+  } else if (q.type === 'grid'){
+    const cur = val(name) || {};
+    body = `<div class="grid-wrap"><table class="grid"><thead><tr><th></th>${q.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>` +
+      q.rows.map((r,ri)=>`<tr><td>${esc(r)}</td>${q.cols.map(c=>`<td><input type="radio" name="${name}__${ri}" value="${c}" aria-label="${esc(r)}: ${c}" ${cur[r]===c?'checked':''}></td>`).join('')}</tr>`).join('') +
+      `</tbody></table></div>`;
+  }
+  return `<div class="q ${visible(q)?'':'hidden'}" data-q="${name}">
+    <p class="q-title">${name}. ${esc(q.text)}</p>
+    ${q.hint?`<p class="q-hint">${esc(q.hint)}</p>`:''}
+    ${body}
+    <p class="err" data-err="${name}"></p>
+  </div>`;
+}
+
+function renderIntro(){
+  return `<div class="card">
+    <h2 class="block-title">შესავალი</h2>
+    <p>გამარჯობა! ეს კითხვარი უნივერსიტეტის პროექტისთვის მომზადდა და ეხება სტარტაპის გუნდის შეკრებას: როგორ ეძებენ დამფუძნებლები თანადამფუძნებლებს და გუნდის წევრებს და როგორ ეძებენ სამუშაოს სტარტაპებში სპეციალისტები. შევსებას დაახლოებით 8–10 წუთი სჭირდება. პასუხები მხოლოდ კვლევის მიზნით გამოიყენება. სწორი ან არასწორი პასუხი არ არსებობს: გვაინტერესებს თქვენი რეალური გამოცდილება.</p>
+    <div class="field" data-f="name"><label for="f-name">1. სახელი</label><input type="text" id="f-name" autocomplete="given-name" maxlength="100" value="${esc(contact.name)}"><p class="err">შეიყვანეთ სახელი</p></div>
+    <div class="field" data-f="surname"><label for="f-surname">2. გვარი</label><input type="text" id="f-surname" autocomplete="family-name" maxlength="100" value="${esc(contact.surname)}"><p class="err">შეიყვანეთ გვარი</p></div>
+    <div class="field" data-f="email"><label for="f-email">3. მეილი</label><input type="email" id="f-email" autocomplete="email" maxlength="200" value="${esc(contact.email)}"><p class="err">შეიყვანეთ სწორი ელ-ფოსტა</p></div>
+    <div class="field" data-f="consent">
+      <div class="consent">თქვენს ელ-ფოსტას გამოვიყენებთ მხოლოდ ამ კვლევასთან დაკავშირებით. მას არ გადავცემთ მესამე პირებს, არ გამოვიყენებთ რეკლამისთვის და კვლევის დასრულების შემდეგ წავშლით. ანალიზისას თქვენს პასუხებს სახელისა და ელ-ფოსტის გარეშე განვიხილავთ.
+        <label class="opt" style="margin-top:8px;padding-left:0"><input type="checkbox" id="f-consent" ${contact.consent?'checked':''}><span>ვეთანხმები</span></label>
+      </div>
+      <p class="err">გასაგრძელებლად საჭიროა თანხმობა</p>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const s = steps();
+  const key = s[stepIndex];
+  const html = key === 'intro' ? renderIntro()
+    : `<div class="card"><h2 class="block-title">${esc(BLOCKS[key].title)}</h2>${BLOCKS[key].qs.map(renderQuestion).join('')}</div>`;
+  document.getElementById('steps').innerHTML = html;
+  document.getElementById('back').classList.toggle('hidden', stepIndex === 0);
+  updateNextLabel();
+  document.getElementById('bar').style.width = Math.round((stepIndex)/(s.length)*100) + '%';
+  document.getElementById('formError').style.display = 'none';
+}
+
+function updateNextLabel(){
+  const s = steps();
+  document.getElementById('next').textContent = stepIndex === s.length-1 ? 'გაგზავნა' : 'შემდეგი';
+}
+
+function refreshVisibility(){
+  const key = steps()[stepIndex];
+  if (!BLOCKS[key]) return;
+  BLOCKS[key].qs.forEach(q => {
+    const el = document.querySelector(`[data-q="${q.id}"]`);
+    if (el) el.classList.toggle('hidden', !visible(q));
+  });
+  updateNextLabel();
+}
+
+// Input handling
+document.getElementById('steps').addEventListener('input', onInput);
+document.getElementById('steps').addEventListener('change', onInput);
+function onInput(e){
+  const t = e.target;
+  if (t.id && t.id.startsWith('f-')){
+    const k = t.id.slice(2);
+    contact[k] = t.type === 'checkbox' ? t.checked : t.value;
+    return;
+  }
+  if (t.dataset.other){ otherText[t.dataset.other] = t.value; return; }
+  if (!t.name) return;
+  if (t.name.includes('__')){
+    const [id, ri] = t.name.split('__');
+    const q = BLOCKS.E.qs.find(x => x.id === id);
+    state[id] = Object.assign({}, state[id], {[q.rows[+ri]]: t.value});
+    return;
+  }
+  const q = findQ(t.name);
+  if (!q) return;
+  if (q.type === 'multi'){
+    const all = [...document.querySelectorAll(`input[name="${q.id}"]:checked`)].map(i=>i.value);
+    const limit = q.max || q.exact;
+    if (limit && all.length > limit){ t.checked = false; showErr(q.id, `შეგიძლიათ აირჩიოთ მაქსიმუმ ${limit}`); return; }
+    state[q.id] = [...document.querySelectorAll(`input[name="${q.id}"]:checked`)].map(i=>i.value);
+  } else {
+    state[q.id] = t.value;
+  }
+  if (q.options && q.options.includes(OTHER)){
+    const otherBox = document.querySelector(`[data-other="${q.id}"]`);
+    const on = q.type==='multi' ? state[q.id].includes(OTHER) : state[q.id] === OTHER;
+    if (otherBox) otherBox.classList.toggle('hidden', !on);
+  }
+  clearErr(q.id);
+  refreshVisibility();
+}
+
+function findQ(id){ for (const k of ORDER){ const q = BLOCKS[k].qs.find(x=>x.id===id); if(q) return q; } }
+function showErr(id,msg){ const el=document.querySelector(`[data-q="${id}"]`); if(!el) return; el.classList.add('invalid'); el.querySelector('.err').textContent=msg; }
+function clearErr(id){ const el=document.querySelector(`[data-q="${id}"]`); if(el) el.classList.remove('invalid'); }
+
+function validateStep(){
+  const key = steps()[stepIndex];
+  let ok = true;
+  if (key === 'intro'){
+    const checks = {
+      name: contact.name.trim().length > 0,
+      surname: contact.surname.trim().length > 0,
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email.trim()),
+      consent: contact.consent === true
+    };
+    for (const [f, good] of Object.entries(checks)){
+      document.querySelector(`[data-f="${f}"]`).classList.toggle('invalid', !good);
+      if (!good) ok = false;
+    }
+    return ok;
+  }
+  BLOCKS[key].qs.forEach(q => {
+    if (!visible(q)) return;
+    const v = state[q.id];
+    let msg = '';
+    if (q.type === 'grid'){
+      const filled = v ? Object.keys(v).length : 0;
+      if (filled < q.rows.length) msg = 'შეაფასეთ ყველა ფაქტორი';
+    } else if (q.type === 'multi'){
+      const n = (v||[]).length;
+      if (!q.optional && n === 0) msg = 'აირჩიეთ მინიმუმ ერთი პასუხი';
+      else if (q.exact && n !== q.exact) msg = `აირჩიეთ ზუსტად ${q.exact}`;
+      else if ((v||[]).includes(OTHER) && !(otherText[q.id]||'').trim()) msg = 'მიუთითეთ „სხვა“ ვარიანტი';
+    } else if (q.type === 'text'){
+      if (!q.optional && !(v||'').trim()) msg = 'გთხოვთ, უპასუხოთ';
+    } else {
+      if (!q.optional && !v) msg = 'აირჩიეთ პასუხი';
+      else if (v === OTHER && !(otherText[q.id]||'').trim()) msg = 'მიუთითეთ „სხვა“ ვარიანტი';
+    }
+    if (msg){ showErr(q.id, msg); ok = false; } else clearErr(q.id);
+  });
+  if (!ok){
+    const first = document.querySelector('.q.invalid, .field.invalid');
+    if (first) first.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+  return ok;
+}
+
+function formatValue(q){
+  if (!visible(q)) return '';
+  const v = state[q.id];
+  if (v === undefined || v === null) return '';
+  const fmt = x => x === OTHER ? `სხვა: ${(otherText[q.id]||'').trim()}` : x;
+  if (Array.isArray(v)) return v.map(fmt).join('; ');
+  return fmt(String(v)).trim();
+}
+
+function buildAnswers(){
+  const answers = {};
+  const s = steps();
+  answers['ბლოკი'] = s.filter(k => k !== 'intro').join(', ');
+  ORDER.forEach(k => {
+    const shown = s.includes(k);
+    BLOCKS[k].qs.forEach(q => {
+      if (q.type === 'grid'){
+        q.rows.forEach(r => { answers[`${q.id} — ${r}`] = shown && visible(q) && state[q.id] ? (state[q.id][r] || '') : ''; });
+      } else {
+        answers[`${q.id}. ${q.text}`] = shown ? formatValue(q) : '';
+      }
+    });
+  });
+  return answers;
+}
+
+async function submit(){
+  const btn = document.getElementById('next');
+  const errEl = document.getElementById('formError');
+  btn.disabled = true; btn.textContent = 'იგზავნება...';
+  try {
+    const res = await fetch('/api/submit', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        website: document.querySelector('input[name="website"]').value,
+        contact: {name:contact.name.trim(), surname:contact.surname.trim(), email:contact.email.trim(), consent:contact.consent},
+        answers: buildAnswers()
+      })
+    });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || 'server');
+    document.getElementById('survey').classList.add('hidden');
+    document.querySelector('.progress > div').style.width = '100%';
+    if (val('A1') === NONE_A1){
+      document.getElementById('doneTitle').textContent = 'მადლობა!';
+      document.getElementById('doneText').textContent = 'ეს კითხვარი სხვა აუდიტორიას ეხება.';
+    }
+    document.getElementById('done').classList.remove('hidden');
+    window.scrollTo({top:0, behavior:'smooth'});
+  } catch (e) {
+    errEl.textContent = 'გაგზავნა ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.';
+    errEl.style.display = 'block';
+    btn.disabled = false; updateNextLabel();
+  }
+}
+
+document.getElementById('next').addEventListener('click', () => {
+  if (!validateStep()) return;
+  const s = steps();
+  if (stepIndex === s.length - 1) return submit();
+  stepIndex++; render(); window.scrollTo({top:0, behavior:'smooth'});
+});
+document.getElementById('back').addEventListener('click', () => {
+  if (stepIndex > 0){ stepIndex--; render(); window.scrollTo({top:0, behavior:'smooth'}); }
+});
+
+render();
+</script>
+</body>
+</html>
