@@ -41,7 +41,8 @@ module.exports = async (req, res) => {
     email: String(c.email || '').trim().slice(0, 200),
     consent: c.consent === true
   };
-  if (!contact.name || !contact.surname || !EMAIL_RE.test(contact.email) || !contact.consent) {
+  // Email is optional: empty is fine, but if given it must look like an email.
+  if (!contact.name || !contact.surname || (contact.email && !EMAIL_RE.test(contact.email)) || !contact.consent) {
     return res.status(400).json({ ok: false, error: 'invalid_contact' });
   }
 
