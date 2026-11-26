@@ -222,7 +222,7 @@ function renderIntro(){
     <p>გამარჯობა! ეს კითხვარი უნივერსიტეტის პროექტისთვის მომზადდა და ეხება სტარტაპის გუნდის შეკრებას: როგორ ეძებენ დამფუძნებლები თანადამფუძნებლებს და გუნდის წევრებს და როგორ ეძებენ სამუშაოს სტარტაპებში სპეციალისტები. შევსებას დაახლოებით 8–10 წუთი სჭირდება. პასუხები მხოლოდ კვლევის მიზნით გამოიყენება. სწორი ან არასწორი პასუხი არ არსებობს: გვაინტერესებს თქვენი რეალური გამოცდილება.</p>
     <div class="field" data-f="name"><label for="f-name">1. სახელი</label><input type="text" id="f-name" autocomplete="given-name" maxlength="100" value="${esc(contact.name)}"><p class="err">შეიყვანეთ სახელი</p></div>
     <div class="field" data-f="surname"><label for="f-surname">2. გვარი</label><input type="text" id="f-surname" autocomplete="family-name" maxlength="100" value="${esc(contact.surname)}"><p class="err">შეიყვანეთ გვარი</p></div>
-    <div class="field" data-f="email"><label for="f-email">3. მეილი</label><input type="email" id="f-email" autocomplete="email" maxlength="200" value="${esc(contact.email)}"><p class="err">შეიყვანეთ სწორი ელ-ფოსტა</p></div>
+    <div class="field" data-f="email"><label for="f-email">3. მეილი <span style="font-weight:400;color:var(--muted);font-size:.85rem">(არასავალდებულო)</span></label><input type="email" id="f-email" autocomplete="email" maxlength="200" value="${esc(contact.email)}"><p class="err">ელ-ფოსტის ფორმატი არასწორია (ან დატოვეთ ცარიელი)</p></div>
     <div class="field" data-f="consent">
       <div class="consent">თქვენს ელ-ფოსტას გამოვიყენებთ მხოლოდ ამ კვლევასთან დაკავშირებით. მას არ გადავცემთ მესამე პირებს, არ გამოვიყენებთ რეკლამისთვის და კვლევის დასრულების შემდეგ წავშლით. ანალიზისას თქვენს პასუხებს სახელისა და ელ-ფოსტის გარეშე განვიხილავთ.
         <label class="opt" style="margin-top:8px;padding-left:0"><input type="checkbox" id="f-consent" ${contact.consent?'checked':''}><span>ვეთანხმები</span></label>
@@ -307,7 +307,7 @@ function validateStep(){
     const checks = {
       name: contact.name.trim().length > 0,
       surname: contact.surname.trim().length > 0,
-      email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email.trim()),
+      email: contact.email.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email.trim()),
       consent: contact.consent === true
     };
     for (const [f, good] of Object.entries(checks)){
