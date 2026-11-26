@@ -21,8 +21,8 @@ function doPost(e) {
     lock.waitLock(15000);
     try {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
-      const id = Utilities.getUuid().slice(0, 8);
-      const time = data.submittedAt || new Date().toISOString();
+      const id = 'R' + Utilities.getUuid().slice(0, 7); // always starts with a letter so Sheets keeps it as text
+      const time = Utilities.formatDate(data.submittedAt ? new Date(data.submittedAt) : new Date(), 'Asia/Tbilisi', 'yyyy-MM-dd HH:mm:ss');
 
       const answers = Object.assign({ 'ID': id, 'დრო': time }, data.answers || {});
       appendObject_(getSheet_(ss, RESPONSES_SHEET), answers);
